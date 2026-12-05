@@ -11,8 +11,11 @@ auths_router = APIRouter()
 
 @auths_router.post('/register')
 async def register(user : UserRegister, db : AsyncSession = Depends(get_db)):
-   pass
+   # hash the pass then save to db...
 
+   password = user.password
+   # hash the password
+   
 
 
 
