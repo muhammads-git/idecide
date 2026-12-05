@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Decide{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', path='css/journal.css') }}" />
+  {% block head_extra %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <!-- Subtle architectural background visuals -->
+  <div class="bg-visuals" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow--teal"></div>
+    <div class="bg-glow bg-glow--sky"></div>
+    <svg class="bg-rings" viewBox="0 0 600 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="460" cy="120" r="190" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 6" />
+      <circle cx="460" cy="120" r="130" stroke="#99F6E4" stroke-width="1.2" />
+      <circle cx="460" cy="120" r="72" stroke="#CBD5E1" stroke-width="1" />
+    </svg>
+  </div>
+
+  {% block body %}{% endblock %}
+</body>
+</html>

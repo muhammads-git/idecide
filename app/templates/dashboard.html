@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block title %}Decisions — Decide{% endblock %}
+
+{% block body %}
+<!-- Top Navigation Bar -->
+<header class="navbar">
+  <div class="navbar-inner">
+    <div class="navbar-left">
+      <a href="/" class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12l5 5L20 7" />
+          </svg>
+          <span class="brand-mark-accent"></span>
+        </span>
+        <span class="brand-name">Decide</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main">
+        <a href="/" class="nav-link is-active">Dashboard</a>
+        <a href="/decisions" class="nav-link">All Decisions</a>
+      </nav>
+    </div>
+
+    <div class="navbar-auth">
+      {% if current_user %}
+        <span class="user-pill">
+          <span class="user-pill-dot" aria-hidden="true"></span>
+          {{ current_user.profile_name or current_user.username }}
+        </span>
+        <form method="post" action="/logout" style="margin: 0;">
+          <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+        </form>
+      {% else %}
+        <a href="/login" class="btn btn-ghost btn-sm">Sign in</a>
+        <a href="/register" class="btn btn-dark btn-sm">Register</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Workspace Header & Primary Action -->
+  <div class="page-toolbar">
+    <div class="page-heading-group">
+      <h1 class="page-title">Decisions</h1>
+      <span class="count-pill">{{ decisions|length if decisions else 0 }}</span>
+    </div>
+
+    <div class="toolbar-actions">
+      <form class="search-form" method="get" action="/decisions">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <label for="search-q" class="sr-only">Search decisions</label>
+        <input
+          id="search-q"
+          class="input"
+          type="search"
+          name="q"
+          value="{{ query or '' }}"
+          placeholder="Search decisions..."
+        />
+      </form>
+
+      <a href="#new-decision" class="btn btn-primary">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        New Decision
+      </a>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="alert alert--error" role="alert" style="margin-bottom: 1.25rem;">
+      {{ error }}
+    </div>
+  {% endif %}
+
+  {% if message %}
+    <div class="alert alert--success" role="status" style="margin-bottom: 1.25rem;">
+      {{ message }}
+    </div>
+  {% endif %}
+
+  <!-- Decisions Grid (Rendered from backend GET / or GET /decisions) -->
+  {% if decisions %}
+    <section class="decisions-grid" aria-label="Decisions">
+      {% for decision in decisions %}
+        <article class="decision-card">
+          <div>
+            <div class="card-header">
+              <h2 class="card-title">
+                <a href="#decision-{{ decision.id }}">{{ decision.title }}</a>
+              </h2>
+              {% if decision.created_at %}
+                <span class="card-date">
+                  {{ decision.created_at.strftime('%b %d, %Y') if decision.created_at.strftime is defined else decision.created_at }}
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="card-sections" style="margin-top: 0.7rem;">
+              <p class="card-reason">{{ decision.reason }}</p>
+              <div class="card-decided">
+                <p class="card-decided-text">{{ decision.decided }}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <a href="#decision-{{ decision.id }}" class="btn btn-ghost btn-sm">View details</a>
+            <div class="card-actions">
+              <a href="#edit-decision-{{ decision.id }}" class="btn btn-ghost btn-sm">Edit</a>
+              <a href="#delete-decision-{{ decision.id }}" class="btn btn-danger-outline btn-sm">Delete</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="empty-card" aria-label="Empty decisions">
+      <div class="empty-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </div>
+      <h2>No decisions yet</h2>
+      <p>Create your first decision entry to start building your journal.</p>
+      <a href="#new-decision" class="btn btn-primary">New Decision</a>
+    </section>
+  {% endif %}
+</main>
+
+<!-- Create Decision Modal (POST /decisions) -->
+<div id="new-decision" class="modal-target" role="dialog" aria-modal="true" aria-labelledby="new-decision-title">
+  <a href="#" class="modal-backdrop-close" aria-label="Close modal"></a>
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h2 id="new-decision-title" class="modal-title">New Decision</h2>
+      <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </a>
+    </div>
+
+    <form class="modal-form" method="post" action="/decisions">
+      <div class="field">
+        <label class="field-label" for="new-title">Decision title</label>
+        <input
+          id="new-title"
+          class="input"
+          type="text"
+          name="title"
+          maxlength="155"
+          placeholder="Decision title"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="new-reason">Why am I making this decision?</label>
+        <textarea
+          id="new-reason"
+          class="textarea"
+          name="reason"
+          placeholder="Why are you making this decision?"
+          required
+        ></textarea>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="new-decided">What did I decide?</label>
+        <textarea
+          id="new-decided"
+          class="textarea"
+          name="decided"
+          placeholder="What did you decide?"
+          required
+        ></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <a href="#" class="btn">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save decision</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Per-Decision Detail Drawers, Edit Modals, and Delete Modals (Pure CSS :target) -->
+{% if decisions %}
+  {% for decision in decisions %}
+    <!-- View Detail Drawer -->
+    <div id="decision-{{ decision.id }}" class="drawer-target" role="dialog" aria-modal="true" aria-labelledby="detail-title-{{ decision.id }}">
+      <a href="#" class="modal-backdrop-close" aria-label="Close detail panel"></a>
+      <aside class="drawer-panel">
+        <div class="drawer-header">
+          <span class="card-date">
+            {% if decision.created_at %}
+              {{ decision.created_at.strftime('%b %d, %Y') if decision.created_at.strftime is defined else decision.created_at }}
+            {% endif %}
+          </span>
+          <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="drawer-body">
+          <h2 id="detail-title-{{ decision.id }}" class="drawer-title">{{ decision.title }}</h2>
+
+          <section class="detail-block">
+            <h3 class="detail-label">Why am I making this decision?</h3>
+            <p class="detail-text">{{ decision.reason }}</p>
+          </section>
+
+          <section class="detail-block detail-block--decided">
+            <h3 class="detail-label">What did I decide?</h3>
+            <p class="detail-text">{{ decision.decided }}</p>
+          </section>
+        </div>
+
+        <div class="drawer-footer">
+          <a href="#delete-decision-{{ decision.id }}" class="btn btn-danger-outline btn-sm">Delete</a>
+          <div style="display: flex; gap: 0.5rem;">
+            <a href="#" class="btn btn-sm">Close</a>
+            <a href="#edit-decision-{{ decision.id }}" class="btn btn-primary btn-sm">Edit</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="edit-decision-{{ decision.id }}" class="modal-target" role="dialog" aria-modal="true" aria-labelledby="edit-title-{{ decision.id }}">
+      <a href="#" class="modal-backdrop-close" aria-label="Close modal"></a>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h2 id="edit-title-{{ decision.id }}" class="modal-title">Edit Decision</h2>
+          <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </a>
+        </div>
+
+        <form class="modal-form" method="post" action="/decisions/{{ decision.id }}/update">
+          <div class="field">
+            <label class="field-label" for="edit-title-input-{{ decision.id }}">Decision title</label>
+            <input
+              id="edit-title-input-{{ decision.id }}"
+              class="input"
+              type="text"
+              name="title"
+              maxlength="155"
+              value="{{ decision.title }}"
+              required
+            />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="edit-reason-input-{{ decision.id }}">Why am I making this decision?</label>
+            <textarea
+              id="edit-reason-input-{{ decision.id }}"
+              class="textarea"
+              name="reason"
+              required
+            >{{ decision.reason }}</textarea>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="edit-decided-input-{{ decision.id }}">What did I decide?</label>
+            <textarea
+              id="edit-decided-input-{{ decision.id }}"
+              class="textarea"
+              name="decided"
+              required
+            >{{ decision.decided }}</textarea>
+          </div>
+
+          <div class="modal-footer">
+            <a href="#" class="btn">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="delete-decision-{{ decision.id }}" class="modal-target" role="alertdialog" aria-modal="true" aria-labelledby="delete-title-{{ decision.id }}">
+      <a href="#" class="modal-backdrop-close" aria-label="Close modal"></a>
+      <div class="modal-dialog" style="max-width: 420px;">
+        <div class="modal-header" style="margin-bottom: 0.75rem;">
+          <h2 id="delete-title-{{ decision.id }}" class="modal-title">Delete decision</h2>
+          <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </a>
+        </div>
+        <p style="margin: 0 0 1.25rem; font-size: 0.9rem; color: var(--ink-secondary);">
+          Delete <strong>{{ decision.title }}</strong>? This action cannot be undone.
+        </p>
+        <form method="post" action="/decisions/{{ decision.id }}/delete">
+          <div class="modal-footer" style="border-top: none; padding-top: 0;">
+            <a href="#" class="btn btn-sm">Cancel</a>
+            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}
