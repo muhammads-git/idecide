@@ -34,11 +34,18 @@ async def register(request: Request, user : UserRegister, db : AsyncSession = De
    db.commit()
 
    # redirect to login..
-   return templates.TemplateResponse(request=request,name="login.html")
+   # return templates.TemplateResponse(request=request,name="login.html")
+   return RedirectResponse(url='/login',status_code=303)
 
 
 
 
 @auths_router.post('/login')
-async def login(user: UserLogin, db : AsyncSession = Depends(get_db)):
-   pass
+async def login(request:Request, user: UserLogin, db : AsyncSession = Depends(get_db)):
+   """
+      get the username and password..
+      verify password...
+      issue accesstoken....{ understand the flow,,, issue,save to browser only httOnly cookies}
+      login successful...
+   """
+   return templates.TemplateResponse(request=request, name="dashboard.html")
