@@ -1,3 +1,4 @@
+```html
 {% extends "base.html" %}
 
 {% block title %}Register — Decide{% endblock %}
@@ -42,10 +43,17 @@
       </div>
     {% endif %}
 
-    <form class="auth-form" method="post" action="/register">
+    <div
+      id="register-error"
+      class="alert alert--error"
+      role="alert"
+      style="display: none; margin-bottom: 1rem;"
+    ></div>
+
+    <form class="auth-form" id="register-form">
       <div class="auth-split">
         <div class="field">
-          <label class="field-label" for="reg-profile-name">Profile name</label>
+          <label class="field-label" for="reg-profile-name">Profile Name</label>
           <input
             class="input"
             id="reg-profile-name"
@@ -53,7 +61,7 @@
             type="text"
             maxlength="55"
             autocomplete="name"
-            placeholder="Profile name"
+            placeholder="Profile Name"
             required
           />
         </div>
@@ -100,7 +108,9 @@
         />
       </div>
 
-      <button type="submit" class="btn btn-primary btn-full">Create account</button>
+      <button type="submit" class="btn btn-primary btn-full" id="register-submit">
+        Create account
+      </button>
     </form>
 
     <p class="auth-footer">
@@ -108,4 +118,62 @@
     </p>
   </section>
 </main>
+
+<script>
+const registerForm = document.getElementById("register-form");
+const registerError = document.getElementById("register-error");
+const registerSubmit = document.getElementById("register-submit");
+
+registerForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    registerError.style.display = "none";
+    registerSubmit.disabled = true;
+    registerSubmit.textContent = "Creating account...";
+
+    const formData = new FormData(registerForm);
+
+    const data = {
+        profile_name: formData.get("profile_name"),
+        username: formData.get("username"),
+        email: formData.get("email"),
+        password: formData.get("password")
+    };
+
+    try {
+        const response = await fetch("/register", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            const detail = result.detail;
+
+            registerError.textContent = Array.isArray(detail)
+                ? detail.map(error => error.msg).join(", ")
+                : detail || "Registration failed. Please try again.";
+
+            registerError.style.display = "block";
+            return;
+        }
+
+        window.location.href = "/login";
+
+    } catch (error) {
+        registerError.textContent =
+            "Unable to connect to the server. Please try again.";
+        registerError.style.display = "block";
+
+    } finally {
+        registerSubmit.disabled = false;
+        registerSubmit.textContent = "Create account";
+    }
+});
+</script>
 {% endblock %}
+```

@@ -1,3 +1,4 @@
+```html
 {% extends "base.html" %}
 
 {% block title %}Sign in — Decide{% endblock %}
@@ -42,9 +43,16 @@
       </div>
     {% endif %}
 
-    <form class="auth-form" method="post" action="/login">
+    <div
+      id="login-error"
+      class="alert alert--error"
+      role="alert"
+      style="display: none; margin-bottom: 1rem;"
+    ></div>
+
+    <form class="auth-form" id="login-form">
       <div class="field">
-        <label class="field-label" for="login-username">Username or email</label>
+        <label class="field-label" for="login-username">Username</label>
         <input
           class="input"
           id="login-username"
@@ -74,7 +82,9 @@
         <span>Keep me signed in</span>
       </label>
 
-      <button type="submit" class="btn btn-primary btn-full">Sign in</button>
+      <button type="submit" class="btn btn-primary btn-full" id="login-submit">
+        Sign in
+      </button>
     </form>
 
     <p class="auth-footer">
@@ -82,4 +92,57 @@
     </p>
   </section>
 </main>
+
+<script>
+const loginForm = document.getElementById("login-form");
+const loginError = document.getElementById("login-error");
+const loginSubmit = document.getElementById("login-submit");
+
+loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    loginError.style.display = "none";
+    loginSubmit.disabled = true;
+    loginSubmit.textContent = "Signing in...";
+
+    const formData = new FormData(loginForm);
+
+    const data = {
+        username: formData.get("username"),
+        password: formData.get("password"),
+        remember: formData.get("remember") === "on"
+    };
+
+    try {
+        const response = await fetch("/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            loginError.textContent =
+                result.detail || "Invalid username or password.";
+            loginError.style.display = "block";
+            return;
+        }
+
+        window.location.href = "/";
+
+    } catch (error) {
+        loginError.textContent =
+            "Unable to connect to the server. Please try again.";
+        loginError.style.display = "block";
+
+    } finally {
+        loginSubmit.disabled = false;
+        loginSubmit.textContent = "Sign in";
+    }
+});
+</script>
 {% endblock %}
+```

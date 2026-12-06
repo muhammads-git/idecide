@@ -29,11 +29,11 @@ def createAccessToken(data:dict, expire:timedelta=None):
 
    
 def decodeAccessToken(token: str):
-
     try:
        payload = jwt.decode(token, SECRET_KEY, algorithms=JWT_ALGORITHM)
        username: str = payload.get('sub')
        return username
     except JWTError:
        return None
+    
     
