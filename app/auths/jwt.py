@@ -17,7 +17,7 @@ def createAccessToken(data:dict, expire:timedelta=None):
    payload =  data.copy()
 
    if not expire:
-     expire = datetime.now + timedelta(minutes=ACCESS_TOKEN_EXPIRY)
+     expire = datetime.utcnow() + timedelta(minutes=int(ACCESS_TOKEN_EXPIRY))
 
    payload.update({'exp':expire})
 
@@ -30,9 +30,8 @@ def createAccessToken(data:dict, expire:timedelta=None):
    
 def decodeAccessToken(token: str):
     try:
-       payload = jwt.decode(token, SECRET_KEY, algorithms=JWT_ALGORITHM)
-       username: str = payload.get('sub')
-       return username
+       payload = jwt.decode(token, SECRET_KEY, algorithms=[JWT_ALGORITHM])    
+       return payload
     except JWTError:
        return None
     

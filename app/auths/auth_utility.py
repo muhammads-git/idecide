@@ -20,8 +20,8 @@ class PasswordManger():
 def getCookie(request:Request):
    try:
       return request.cookies.get("access_token")
-   except Exception as e:
-      return {'message':str(e)}
+   except:
+      return None
 
 
 # authenticate the user...
@@ -41,3 +41,6 @@ def getCurrentUser(cookie=Depends(getCookie)):
         )
 
     return payload
+
+
+    
