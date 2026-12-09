@@ -1,7 +1,8 @@
 from app.database import Base
-from sqlalchemy import String,Text,Integer,DateTime,ForeignKey,Boolean
-from datetime import datetime, timezone
+from sqlalchemy import String,Text,Integer,DateTime,ForeignKey,Boolean,UUID
+from datetime import datetime, timezone, timedelta
 from sqlalchemy.orm import Mapped, mapped_column
+import uuid
 
 
 class User(Base):
@@ -30,7 +31,9 @@ class RefreshToken(Base):
    __tablename__ = "refresh_tokens"
 
    id: Mapped[int] = mapped_column(Integer,primary_key=True,autoincrement=True)
-   refresh_token : Mapped[str] = mapped_column(String(155),nullable=False)
-   is_revoked : Mapped[bool] = mapped_column(Boolean, default=False)
+   user_id : Mapped[int] = mapped_column(Integer, ForeignKey('users.id'), nullable=False) # fk 
+   family_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True),default=uuid.uuid4, nullable=False)
+   refresh_token : Mapped[str] = mapped_column(String(64),nullable=False)# hashed token is saved here
+   is_revoked : Mapped[bool] = mapped_column(Boolean, default=False) 
    created_at : Mapped[datetime] = mapped_column(DateTime(timezone=True),default=lambda: datetime.now(timezone.utc))
-   
+   expire_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=lambda: datetime.now(timezone.utc) + timedelta(days=7))

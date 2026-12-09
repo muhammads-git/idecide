@@ -12,7 +12,8 @@ from app.database import get_db
 import os
 from pathlib import Path
 from app.auths.jwt import createAccessToken
-
+from app.auths.auth_utility import generateRefreshToken,hashRefreshToken
+from datetime import datetime, timezone
 
 auths_router = APIRouter()
 
@@ -59,7 +60,10 @@ async def login(response:Response, user: UserLogin, db : AsyncSession = Depends(
       return JSONResponse(status_code=401,content={"message":"Incorrect Password, try again."})
    
    # create access token
-   token = createAccessToken({"sub":is_user.username,'user_id':is_user.id})
+   access_token = createAccessToken({"sub":is_user.username,"user_id":is_user.id})
+   # gen random refresh token
+   refresh_token = generateRefreshToken()
+
 
    # login success return json response as frontend handles the navigations
    response =  JSONResponse(
@@ -67,46 +71,119 @@ async def login(response:Response, user: UserLogin, db : AsyncSession = Depends(
     content={"message": "Login successful"}
    )
 
-   # Save to httOnly cookies
+   # Save access to httOnly cookies
    response.set_cookie(
       key="access_token",
-      value=token,
+      value=access_token,
       httponly=True,
       samesite="lax",
       max_age=30*60
       
    )
 
+   # Save refresh token to httpOnly cookies
+   response.set_cookie(
+      key="refresh_token",
+      value=refresh_token,
+      httponly=True,
+      samesite="lax",
+      path='/refresh',
+      max_age=7 * 24 * 60 * 60
+   )
+
+   # hash teh refresh token and save to db
+   hashed_ref_token = hashRefreshToken(refresh_token)
+
+   # save refresh token to db 
+   new_refresh_token = RefreshToken(
+      user_id=is_user.id,
+      refresh_token=hashed_ref_token
+   )
+   db.add(new_refresh_token)
+   db.commit()
+
+
    return response
 
 
 # refreshh token POST
 @auths_router.post('/refresh')
-async def refresh_token(request:Request, db:AsyncSession=Depends(get_db)):
+async def refresh_token(request:Request,response : Response, db:AsyncSession=Depends(get_db)):
    refresh_token = request.cookies.get("refresh_token")
    if not refresh_token:
       # raise HTTPException(status_code=401,detail="Unauthorized access")
-      return RedirectResponse(url="/login",status_code=401)
+      return JSONResponse(status_code=401,content={
+         'message':'Session expired.'
+      })
+
+   # hash the cookie token then find the one in db
+   # as we are storing the hashed refresh token rather than
+   # random generated.....
+   hashed_ref_token = hashRefreshToken(refresh_token)
 
    # fetch refresh_token from db
-   result = await db.execute(select(RefreshToken).where(RefreshToken.refresh_token == refresh_token))
+   result = await db.execute(select(RefreshToken).where(RefreshToken.refresh_token == hashed_ref_token))
    db_refresh_token = result.scalar_one_or_none()
 
    if not db_refresh_token:
-      return RedirectResponse(url="/login",status_code=401)
+      return JSONResponse(status_code=401,content={
+         'message':'Invalid Token.'
+      })
 
+   # check expiry
+   # time_now = datetime.now(timezone.utc)
+   if datetime.now(timezone.utc) > db_refresh_token.expire_at:
+      return JSONResponse(status_code=401,content={
+         'message':'Token is expired.'
+      })
+   
    # check if the db token is not revoked and equal to the cookies refresh token
    if db_refresh_token.is_revoked == False:
-      if db_refresh_token == refresh_token:
-         #  create new access token
-         # create new refresh token
-         # save both to cookies...
-         #  refresh token to db as well
-         # is_revoked = True
-   
-   # If not:
-             # terminate all the tokens related to this user
-             # redirect to login ... as somebody is using, comporomised token
+         # get username for access token payload
+         user_id = db_refresh_token.user_id
+         # fetch this user username from db
+         result = await db.execute(select(User).where(User.id == user_id))
+         user = result.scalar_one_or_none()
 
+         ######## save the response before filling response object with cookies
+         response =  JSONResponse(
+         status_code=201,
+         content={"message": "Token rotation successful."}
+            )  
+         # create new access token
+         access_token = createAccessToken({'sub':user.username,'user_id':user.id})
+         # create new refresh token
+         refresh_token = generateRefreshToken()
+         
+         # rotates the tokenss
+          # Save access to httOnly cookies
+         response.set_cookie(
+            key="access_token",
+            value=access_token,
+            httponly=True,
+            samesite="lax",
+            max_age=30*60
+            
+         )
+
+         # Save refresh token to httpOnly cookies
+         response.set_cookie(
+            key="refresh_token",
+            value=refresh_token,
+            httponly=True,
+            samesite="lax",
+            path='/refresh',
+            max_age=7 * 24 * 60 * 60
+         )
+         # revoke the old refresh token 
+         db_refresh_token.is_revoked = True
+
+         # hash the refresh token and save to db
+         hashed_ref_token = hashRefreshToken(refresh_token)
+         new_refresh_token = RefreshToken(
+            user_id=user.id,
+            refresh_token=hashed_ref_token
+         )
+   # if the refresh token is revoked already terminate the whole token family
    
-         pass
+

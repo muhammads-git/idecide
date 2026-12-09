@@ -3,6 +3,9 @@ from fastapi import Request,Depends
 from app.auths.jwt import decodeAccessToken
 from jose import JWTError
 from fastapi import HTTPException, status
+import secrets
+import hashlib
+
 
 class PasswordManger():
    def __init__(self):
@@ -43,4 +46,16 @@ def getCurrentUser(cookie=Depends(getCookie)):
     return payload
 
 
-    
+####################################
+########### GENERATIONS AND HASHING REFRESH TOKEN ##############
+# make it url safe because this will be saved in cookies not in db.. so 
+# it should be url safe bytesss
+def generateRefreshToken():
+   raw_token = secrets.token_urlsafe(32)
+   print(raw_token)
+   return raw_token
+
+# hash the token for database preservense
+def hashRefreshToken(raw_token:str):
+   hashedToken = hashlib.sha256(raw_token).hexdigest()
+   return hashedToken
