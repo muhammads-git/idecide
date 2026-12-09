@@ -52,10 +52,9 @@ def getCurrentUser(cookie=Depends(getCookie)):
 # it should be url safe bytesss
 def generateRefreshToken():
    raw_token = secrets.token_urlsafe(32)
-   print(raw_token)
    return raw_token
 
 # hash the token for database preservense
 def hashRefreshToken(raw_token:str):
-   hashedToken = hashlib.sha256(raw_token).hexdigest()
+   hashedToken = hashlib.sha256(raw_token.encode()).hexdigest()
    return hashedToken

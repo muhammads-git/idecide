@@ -3,7 +3,7 @@ from fastapi.responses import RedirectResponse,HTMLResponse,JSONResponse
 from app.database import get_db
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select,update
 from app.schema import UserLogin,UserRegister
 from app.models import User, Decision,RefreshToken
 from app.auths.auth_utility import PasswordManger
@@ -63,11 +63,12 @@ async def login(response:Response, user: UserLogin, db : AsyncSession = Depends(
    access_token = createAccessToken({"sub":is_user.username,"user_id":is_user.id})
    # gen random refresh token
    refresh_token = generateRefreshToken()
+   print(refresh_token)
 
 
    # login success return json response as frontend handles the navigations
    response =  JSONResponse(
-    status_code=201,
+    status_code=200,
     content={"message": "Login successful"}
    )
 
@@ -100,7 +101,7 @@ async def login(response:Response, user: UserLogin, db : AsyncSession = Depends(
       refresh_token=hashed_ref_token
    )
    db.add(new_refresh_token)
-   db.commit()
+   await db.commit()
 
 
    return response
@@ -138,7 +139,7 @@ async def refresh_token(request:Request,response : Response, db:AsyncSession=Dep
       })
    
    # check if the db token is not revoked and equal to the cookies refresh token
-   if db_refresh_token.is_revoked == False:
+   if not db_refresh_token.is_revoked:
          # get username for access token payload
          user_id = db_refresh_token.user_id
          # fetch this user username from db
@@ -182,8 +183,26 @@ async def refresh_token(request:Request,response : Response, db:AsyncSession=Dep
          hashed_ref_token = hashRefreshToken(refresh_token)
          new_refresh_token = RefreshToken(
             user_id=user.id,
+            family_id = db_refresh_token.family_id,
             refresh_token=hashed_ref_token
          )
-   # if the refresh token is revoked already terminate the whole token family
+         # add 
+         db.add(new_refresh_token)
+
    
+   else:
+      # if the refresh token is revoked already terminate the whole token family
+      family_id = db_refresh_token.family_id
+      await db.execute(update(RefreshToken).where(RefreshToken.family_id == family_id).values(is_revoked=True))
+      response = JSONResponse(status_code=401,content={'message':'Unauthorized access.'})
+
+   try:
+
+      await db.commit()
+   except Exception as e:
+      await db.rollback()
+      raise
+
+   return response
+
 
