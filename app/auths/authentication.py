@@ -49,7 +49,7 @@ async def register(request: Request, user : Annotated[UserRegister,Form()], db :
    )
 
 @auths_router.post('/login')
-async def login(response:Response, user: UserLogin, db : AsyncSession = Depends(get_db)):
+async def login(response:Response, user: Annotated[UserLogin,Form], db : AsyncSession = Depends(get_db)):
    # check username in db and verify password 
    result = await db.execute(select(User).where(User.username == user.username))
    is_user = result.scalar_one_or_none()

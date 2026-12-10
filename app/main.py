@@ -4,6 +4,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from app.auths.authentication import auths_router
+from app.routers.decision import d_router
 
 BASE_DIR = Path(__file__).resolve().parent
 
