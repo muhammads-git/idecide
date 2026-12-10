@@ -1,22 +1,25 @@
-from pydantic import BaseModel,EmailStr
-
-
-
+from pydantic import BaseModel,EmailStr,Field
+from app.models import DecisionCategory,DecisionPriority,DecisionStatus
 
 class UserRegister(BaseModel):
-    profile_name: str
-    username: str
-    email: EmailStr
+    profile_name: str = Field(max_length=55)
+    username: str = Field(max_length=55)
+    email: EmailStr = Field(max_length=55)
     password: str
 
 class UserLogin(BaseModel):
-    username : str
-    password : str
+    username : str  = Field(max_length=55)
+    password : str 
 
+############## Decision schemaaa ####################
+class createDecision(BaseModel):
+    title : str = Field(max_length=155)
+    decide : str = Field(max_length=155)
+    reason : str = Field(max_length=255)
+    status : DecisionStatus  # use enum class directly as type hints pydantic will validate against our enum classes attributes
+    category : DecisionCategory
+    priority : DecisionPriority
 
-# class NewDecision(BaseModel):
-#     title : str
-#     reason : str
 
 
     

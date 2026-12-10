@@ -34,7 +34,7 @@ class User(Base):
    id: Mapped[int] = mapped_column(Integer,primary_key=True,autoincrement=True)
    profile_name: Mapped[str] = mapped_column(String(55),nullable=False)
    username: Mapped[str] = mapped_column(String(55),nullable=False,unique=True)
-   email:Mapped[str] = mapped_column(String(255),nullable=False,unique=True)
+   email:Mapped[str] = mapped_column(String(55),nullable=False,unique=True)
    hashed_password: Mapped[str] = mapped_column(String(255),nullable=False)
    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True),default=lambda:datetime.now(timezone.utc))
 
@@ -55,17 +55,20 @@ class Decision(Base):
 
     category: Mapped[DecisionCategory] = mapped_column(
         Enum(DecisionCategory),
-        default=DecisionCategory.OTHER
+        default=DecisionCategory.OTHER,
+        nullable=False
     )
 
     priority: Mapped[DecisionPriority] = mapped_column(
         Enum(DecisionPriority),
-        default=DecisionPriority.MEDIUM
+        default=DecisionPriority.MEDIUM,
+        nullable=False
     )
 
     status: Mapped[DecisionStatus] = mapped_column(
         Enum(DecisionStatus),
         default=DecisionStatus.DRAFT,
+        nullable=False
     )
 
     user_id: Mapped[int] = mapped_column(

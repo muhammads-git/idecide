@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request,Response
+from fastapi import APIRouter, Depends, Request,Response,Form
 from fastapi.responses import RedirectResponse,HTMLResponse,JSONResponse
 from app.database import get_db
 from fastapi import HTTPException
@@ -14,7 +14,8 @@ from pathlib import Path
 from app.auths.jwt import createAccessToken
 from app.auths.auth_utility import generateRefreshToken,hashRefreshToken
 from datetime import datetime, timezone
-
+from pydantic import Field
+from typing import Annotated
 auths_router = APIRouter()
 
 # find the root then go to templates...
@@ -25,7 +26,7 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 password_manager = PasswordManger()
 
 @auths_router.post('/register')
-async def register(request: Request, user : UserRegister, db : AsyncSession = Depends(get_db)):
+async def register(request: Request, user : Annotated[UserRegister,Form()], db : AsyncSession = Depends(get_db)):
    # hash the pass then save to db...
    hashed_password = password_manager.hashPassword(user.password)
 
