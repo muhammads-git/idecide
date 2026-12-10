@@ -14,4 +14,9 @@ class UserLogin(BaseModel):
     password : str
 
 
+# class NewDecision(BaseModel):
+#     title : str
+#     reason : str
+
+
     
