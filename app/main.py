@@ -11,6 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent
 app = FastAPI()
 ## connect the routers
 app.include_router(auths_router)
+app.include_router(d_router)
 
 
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")

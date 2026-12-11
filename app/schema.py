@@ -14,7 +14,7 @@ class UserLogin(BaseModel):
 ############## Decision schemaaa ####################
 class createDecision(BaseModel):
     title : str = Field(max_length=155)
-    decide : str = Field(max_length=155)
+    decided : str = Field(max_length=155)
     reason : str = Field(max_length=255)
     status : DecisionStatus  # use enum class directly as type hints pydantic will validate against our enum classes attributes
     category : DecisionCategory

@@ -1,38 +1,31 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f8fafc" />
   <title>{% block title %}Decide{% endblock %}</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
 
-  <link
-    rel="stylesheet"
-    href="{{ url_for('static', path='css/journal.css') }}"
-  />
-
-  <!-- Shared API wrapper -->
+  <link rel="stylesheet" href="{{ url_for('static', path='css/journal.css') }}" />
   <script src="{{ url_for('static', path='js/api.js') }}" defer></script>
 
   {% block head_extra %}{% endblock %}
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
-
-  <!-- Background visuals -->
-  <div class="background">
-    <div class="background-glow background-glow-one"></div>
-    <div class="background-glow background-glow-two"></div>
+  <div class="bg-visuals" aria-hidden="true">
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow--teal"></div>
+    <div class="bg-glow bg-glow--sky"></div>
   </div>
 
   {% block body %}{% endblock %}
-
 </body>
 </html>

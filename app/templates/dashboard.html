@@ -3,25 +3,25 @@
 
 {% block title %}Decisions — Decide{% endblock %}
 
+{% block body_class %}dashboard-page{% endblock %}
+
 {% block body %}
 
 <header class="navbar">
   <div class="navbar-inner">
     <div class="navbar-left">
-      <a href="/" class="brand">
+      <a href="/" class="brand" aria-label="Decide home">
         <span class="brand-mark" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12l5 5L20 7" />
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5Z" />
+            <path d="M5 17a3 3 0 0 1 3-3h10" />
+            <path d="m9 9 2 2 4-4" />
           </svg>
-          <span class="brand-mark-accent"></span>
         </span>
-        <span class="brand-name">Decide</span>
+        <span class="brand-name">decide<span>.</span></span>
       </a>
-
-      <nav class="nav-links" aria-label="Main">
-        <a href="/" class="nav-link is-active">Dashboard</a>
-        <a href="/decisions" class="nav-link">All Decisions</a>
-      </nav>
     </div>
 
     <div class="navbar-auth">
@@ -30,12 +30,12 @@
           <span class="user-pill-dot" aria-hidden="true"></span>
           {{ current_user.profile_name or current_user.username }}
         </span>
-        <form method="post" action="/logout" style="margin: 0;">
+        <form method="post" action="/logout" class="logout-form">
           <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
         </form>
       {% else %}
         <a href="/login" class="btn btn-ghost btn-sm">Sign in</a>
-        <a href="/register" class="btn btn-dark btn-sm">Register</a>
+        <a href="/register" class="btn btn-dark btn-sm">Get started</a>
       {% endif %}
     </div>
   </div>
@@ -44,39 +44,14 @@
 
 <main class="container">
 
-  <div class="page-toolbar">
-    <div class="page-heading-group">
-      <h1 class="page-title">Decisions</h1>
-      <span class="count-pill">{{ decisions|length if decisions else 0 }}</span>
-    </div>
-
-    <div class="toolbar-actions">
-      <form class="search-form" method="get" action="/decisions">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
-
-        <label for="search-q" class="sr-only">Search decisions</label>
-        <input
-          id="search-q"
-          class="input"
-          type="search"
-          name="q"
-          value="{{ query or '' }}"
-          placeholder="Search decisions..."
-        />
-      </form>
-
-      <a href="#new-decision" class="btn btn-primary">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        New Decision
-      </a>
-    </div>
-  </div>
-
+  <section class="journal-intro">
+    <span class="intro-eyebrow">YOUR PERSONAL DECISION JOURNAL</span>
+    <h1>Think clearly.<br><span>Decide intentionally.</span></h1>
+    <p>
+      A quiet space to capture your thoughts, understand your reasons,
+      and keep track of the decisions that shape your life.
+    </p>
+  </section>
 
   {% if error %}
     <div class="alert alert--error" role="alert" style="margin-bottom: 1.25rem;">
@@ -91,16 +66,39 @@
   {% endif %}
 
 
-  <!-- Decisions Grid -->
+  <!-- Existing entries and their controls appear only when entries exist. -->
 
   {% if decisions %}
+    <div class="page-toolbar">
+      <div class="page-heading-group">
+        <h2 class="page-title">Your entries</h2>
+        <span class="count-pill">{{ decisions|length }}</span>
+      </div>
+
+      <div class="toolbar-actions">
+        <form class="search-form" method="get" action="/decisions">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <label for="search-q" class="sr-only">Search decisions</label>
+          <input id="search-q" class="input" type="search" name="q"
+                 value="{{ query or '' }}" placeholder="Search your entries..." />
+        </form>
+
+        <a href="#new-decision" class="btn btn-primary">
+          <span aria-hidden="true">+</span> New Decision
+        </a>
+      </div>
+    </div>
+
     <section class="decisions-grid" aria-label="Decisions">
 
       {% for decision in decisions %}
 
-        {% set category_value = decision.category.name if decision.category.name is defined else decision.category %}
-        {% set priority_value = decision.priority.name if decision.priority.name is defined else decision.priority %}
-        {% set status_value = decision.status.name if decision.status.name is defined else decision.status %}
+        {% set category_value = decision.category.value if decision.category.value is defined else decision.category %}
+        {% set priority_value = decision.priority.value if decision.priority.value is defined else decision.priority %}
+        {% set status_value = decision.status.value if decision.status.value is defined else decision.status %}
 
         <article class="decision-card">
 
@@ -167,17 +165,26 @@
 
   {% else %}
 
-    <section class="empty-card" aria-label="Empty decisions">
+    <section class="empty-card" aria-label="Empty decision journal">
       <div class="empty-icon" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 5v14M5 12h14" />
+        <svg width="25" height="25" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3V4.5Z" />
+          <path d="M5 17a3 3 0 0 1 3-3h10" />
+          <path d="M9 8h5M9 11h3" />
         </svg>
       </div>
 
-      <h2>No decisions yet</h2>
-      <p>Create your first decision entry to start building your journal.</p>
-
-      <a href="#new-decision" class="btn btn-primary">New Decision</a>
+      <span class="empty-eyebrow">A FRESH START</span>
+      <h2>Your thoughts deserve a place.</h2>
+      <p>
+        Every meaningful decision starts with a thought. Capture yours,
+        understand why it matters, and give it direction.
+      </p>
+      <a href="#new-decision" class="btn btn-primary">
+        <span aria-hidden="true">+</span> Write your first decision
+      </a>
     </section>
 
   {% endif %}
@@ -253,12 +260,12 @@
 
         <select id="new-category" class="input" name="category" required>
           <option value="" disabled selected>Select category</option>
-          <option value="PERSONAL">Personal</option>
-          <option value="CAREER">Career</option>
-          <option value="EDUCATION">Education</option>
-          <option value="FINANCIAL">Financial</option>
-          <option value="BUSINESS">Business</option>
-          <option value="OTHER">Other</option>
+          <option value="Personal">Personal</option>
+          <option value="Career">Career</option>
+          <option value="Education">Education</option>
+          <option value="Financial">Financial</option>
+          <option value="Business">Business</option>
+          <option value="Other">Other</option>
         </select>
       </div>
 
@@ -269,10 +276,10 @@
 
         <select id="new-priority" class="input" name="priority" required>
           <option value="" disabled selected>Select priority</option>
-          <option value="LOW">Low</option>
-          <option value="MEDIUM">Medium</option>
-          <option value="HIGH">High</option>
-          <option value="CRITICAL">Critical</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+          <option value="Critical">Critical</option>
         </select>
       </div>
 
@@ -283,10 +290,10 @@
 
         <select id="new-status" class="input" name="status" required>
           <option value="" disabled selected>Select status</option>
-          <option value="DRAFT">Draft</option>
-          <option value="ACTIVE">Active</option>
-          <option value="COMPLETED">Completed</option>
-          <option value="CANCELLED">Cancelled</option>
+          <option value="Draft">Draft</option>
+          <option value="Active">Active</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
         </select>
       </div>
 
@@ -308,9 +315,9 @@
 
   {% for decision in decisions %}
 
-    {% set category_value = decision.category.name if decision.category.name is defined else decision.category %}
-    {% set priority_value = decision.priority.name if decision.priority.name is defined else decision.priority %}
-    {% set status_value = decision.status.name if decision.status.name is defined else decision.status %}
+    {% set category_value = decision.category.value if decision.category.value is defined else decision.category %}
+    {% set priority_value = decision.priority.value if decision.priority.value is defined else decision.priority %}
+    {% set status_value = decision.status.value if decision.status.value is defined else decision.status %}
 
 
     <!-- Detail Drawer -->
@@ -496,12 +503,12 @@
               name="category"
               required
             >
-              <option value="PERSONAL" {% if category_value == 'PERSONAL' %}selected{% endif %}>Personal</option>
-              <option value="CAREER" {% if category_value == 'CAREER' %}selected{% endif %}>Career</option>
-              <option value="EDUCATION" {% if category_value == 'EDUCATION' %}selected{% endif %}>Education</option>
-              <option value="FINANCIAL" {% if category_value == 'FINANCIAL' %}selected{% endif %}>Financial</option>
-              <option value="BUSINESS" {% if category_value == 'BUSINESS' %}selected{% endif %}>Business</option>
-              <option value="OTHER" {% if category_value == 'OTHER' %}selected{% endif %}>Other</option>
+              <option value="Personal" {% if category_value == 'Personal' %}selected{% endif %}>Personal</option>
+              <option value="Career" {% if category_value == 'Career' %}selected{% endif %}>Career</option>
+              <option value="Education" {% if category_value == 'Education' %}selected{% endif %}>Education</option>
+              <option value="Financial" {% if category_value == 'Financial' %}selected{% endif %}>Financial</option>
+              <option value="Business" {% if category_value == 'Business' %}selected{% endif %}>Business</option>
+              <option value="Other" {% if category_value == 'Other' %}selected{% endif %}>Other</option>
             </select>
           </div>
 
@@ -519,10 +526,10 @@
               name="priority"
               required
             >
-              <option value="LOW" {% if priority_value == 'LOW' %}selected{% endif %}>Low</option>
-              <option value="MEDIUM" {% if priority_value == 'MEDIUM' %}selected{% endif %}>Medium</option>
-              <option value="HIGH" {% if priority_value == 'HIGH' %}selected{% endif %}>High</option>
-              <option value="CRITICAL" {% if priority_value == 'CRITICAL' %}selected{% endif %}>Critical</option>
+              <option value="Low" {% if priority_value == 'Low' %}selected{% endif %}>Low</option>
+              <option value="Medium" {% if priority_value == 'Medium' %}selected{% endif %}>Medium</option>
+              <option value="High" {% if priority_value == 'High' %}selected{% endif %}>High</option>
+              <option value="Critical" {% if priority_value == 'Critical' %}selected{% endif %}>Critical</option>
             </select>
           </div>
 
@@ -540,10 +547,10 @@
               name="status"
               required
             >
-              <option value="DRAFT" {% if status_value == 'DRAFT' %}selected{% endif %}>Draft</option>
-              <option value="ACTIVE" {% if status_value == 'ACTIVE' %}selected{% endif %}>Active</option>
-              <option value="COMPLETED" {% if status_value == 'COMPLETED' %}selected{% endif %}>Completed</option>
-              <option value="CANCELLED" {% if status_value == 'CANCELLED' %}selected{% endif %}>Cancelled</option>
+              <option value="Draft" {% if status_value == 'Draft' %}selected{% endif %}>Draft</option>
+              <option value="Active" {% if status_value == 'Active' %}selected{% endif %}>Active</option>
+              <option value="Completed" {% if status_value == 'Completed' %}selected{% endif %}>Completed</option>
+              <option value="Cancelled" {% if status_value == 'Cancelled' %}selected{% endif %}>Cancelled</option>
             </select>
           </div>
 
