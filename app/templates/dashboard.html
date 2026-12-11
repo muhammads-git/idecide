@@ -28,8 +28,9 @@
       {% if current_user %}
         <span class="user-pill">
           <span class="user-pill-dot" aria-hidden="true"></span>
-          {{ current_user.profile_name or current_user.username }}
+          {{ current_user.get('profile_name') or current_user.get('username') }}
         </span>
+
         <form method="post" action="/logout" class="logout-form">
           <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
         </form>
@@ -66,9 +67,10 @@
   {% endif %}
 
 
-  <!-- Existing entries and their controls appear only when entries exist. -->
+  <!-- Decisions list -->
 
   {% if decisions %}
+
     <div class="page-toolbar">
       <div class="page-heading-group">
         <h2 class="page-title">Your entries</h2>
@@ -77,13 +79,22 @@
 
       <div class="toolbar-actions">
         <form class="search-form" method="get" action="/decisions">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8" />
             <path d="m21 21-4.3-4.3" />
           </svg>
+
           <label for="search-q" class="sr-only">Search decisions</label>
-          <input id="search-q" class="input" type="search" name="q"
-                 value="{{ query or '' }}" placeholder="Search your entries..." />
+
+          <input
+            id="search-q"
+            class="input"
+            type="search"
+            name="q"
+            value="{{ query or '' }}"
+            placeholder="Search your entries..."
+          />
         </form>
 
         <a href="#new-decision" class="btn btn-primary">
@@ -91,6 +102,7 @@
         </a>
       </div>
     </div>
+
 
     <section class="decisions-grid" aria-label="Decisions">
 
@@ -105,7 +117,9 @@
           <div>
             <div class="card-header">
               <h2 class="card-title">
-                <a href="#decision-{{ decision.id }}">{{ decision.title }}</a>
+                <a href="#decision-{{ decision.id }}">
+                  {{ decision.title }}
+                </a>
               </h2>
 
               {% if decision.created_at %}
@@ -115,9 +129,7 @@
               {% endif %}
             </div>
 
-            <!-- Decision Metadata -->
-            <div class="decision-meta" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem;">
-
+            <div class="decision-meta">
               <span class="card-date">
                 Category: {{ category_value|replace('_', ' ')|title }}
               </span>
@@ -129,10 +141,9 @@
               <span class="card-date">
                 Status: {{ status_value|title }}
               </span>
-
             </div>
 
-            <div class="card-sections" style="margin-top: 0.7rem;">
+            <div class="card-sections">
               <p class="card-reason">{{ decision.reason }}</p>
 
               <div class="card-decided">
@@ -182,6 +193,7 @@
         Every meaningful decision starts with a thought. Capture yours,
         understand why it matters, and give it direction.
       </p>
+
       <a href="#new-decision" class="btn btn-primary">
         <span aria-hidden="true">+</span> Write your first decision
       </a>
@@ -194,7 +206,17 @@
 
 <!-- Create Decision Modal -->
 
-<div id="new-decision" class="modal-target" role="dialog" aria-modal="true" aria-labelledby="new-decision-title">
+{% set form_category = form_data.category.value if form_data and form_data.category.value is defined else (form_data.category if form_data else '') %}
+{% set form_priority = form_data.priority.value if form_data and form_data.priority.value is defined else (form_data.priority if form_data else '') %}
+{% set form_status = form_data.status.value if form_data and form_data.status.value is defined else (form_data.status if form_data else '') %}
+
+<div
+  id="new-decision"
+  class="modal-target {% if form_data %}is-open{% endif %}"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="new-decision-title"
+>
 
   <a href="#" class="modal-backdrop-close" aria-label="Close modal"></a>
 
@@ -204,7 +226,8 @@
       <h2 id="new-decision-title" class="modal-title">New Decision</h2>
 
       <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </a>
@@ -223,13 +246,16 @@
           name="title"
           maxlength="155"
           placeholder="Decision title"
+          value="{{ form_data.title if form_data else '' }}"
           required
         />
       </div>
 
 
       <div class="field">
-        <label class="field-label" for="new-reason">Why am I making this decision?</label>
+        <label class="field-label" for="new-reason">
+          Why am I making this decision?
+        </label>
 
         <textarea
           id="new-reason"
@@ -237,12 +263,14 @@
           name="reason"
           placeholder="Why are you making this decision?"
           required
-        ></textarea>
+        >{{ form_data.reason if form_data else '' }}</textarea>
       </div>
 
 
       <div class="field">
-        <label class="field-label" for="new-decided">What did I decide?</label>
+        <label class="field-label" for="new-decided">
+          What did I decide?
+        </label>
 
         <textarea
           id="new-decided"
@@ -250,50 +278,62 @@
           name="decided"
           placeholder="What did you decide?"
           required
-        ></textarea>
+        >{{ form_data.decided if form_data else '' }}</textarea>
       </div>
 
 
       <!-- Category -->
+
       <div class="field">
         <label class="field-label" for="new-category">Category</label>
 
         <select id="new-category" class="input" name="category" required>
-          <option value="" disabled selected>Select category</option>
-          <option value="Personal">Personal</option>
-          <option value="Career">Career</option>
-          <option value="Education">Education</option>
-          <option value="Financial">Financial</option>
-          <option value="Business">Business</option>
-          <option value="Other">Other</option>
+          <option value="" disabled {% if not form_category %}selected{% endif %}>
+            Select category
+          </option>
+
+          <option value="Personal" {% if form_category|string == 'Personal' %}selected{% endif %}>Personal</option>
+          <option value="Career" {% if form_category|string == 'Career' %}selected{% endif %}>Career</option>
+          <option value="Education" {% if form_category|string == 'Education' %}selected{% endif %}>Education</option>
+          <option value="Financial" {% if form_category|string == 'Financial' %}selected{% endif %}>Financial</option>
+          <option value="Business" {% if form_category|string == 'Business' %}selected{% endif %}>Business</option>
+          <option value="Other" {% if form_category|string == 'Other' %}selected{% endif %}>Other</option>
         </select>
       </div>
 
 
       <!-- Priority -->
+
       <div class="field">
         <label class="field-label" for="new-priority">Priority</label>
 
         <select id="new-priority" class="input" name="priority" required>
-          <option value="" disabled selected>Select priority</option>
-          <option value="Low">Low</option>
-          <option value="Medium">Medium</option>
-          <option value="High">High</option>
-          <option value="Critical">Critical</option>
+          <option value="" disabled {% if not form_priority %}selected{% endif %}>
+            Select priority
+          </option>
+
+          <option value="Low" {% if form_priority|string == 'Low' %}selected{% endif %}>Low</option>
+          <option value="Medium" {% if form_priority|string == 'Medium' %}selected{% endif %}>Medium</option>
+          <option value="High" {% if form_priority|string == 'High' %}selected{% endif %}>High</option>
+          <option value="Critical" {% if form_priority|string == 'Critical' %}selected{% endif %}>Critical</option>
         </select>
       </div>
 
 
       <!-- Status -->
+
       <div class="field">
         <label class="field-label" for="new-status">Status</label>
 
         <select id="new-status" class="input" name="status" required>
-          <option value="" disabled selected>Select status</option>
-          <option value="Draft">Draft</option>
-          <option value="Active">Active</option>
-          <option value="Completed">Completed</option>
-          <option value="Cancelled">Cancelled</option>
+          <option value="" disabled {% if not form_status %}selected{% endif %}>
+            Select status
+          </option>
+
+          <option value="Draft" {% if form_status|string == 'Draft' %}selected{% endif %}>Draft</option>
+          <option value="Active" {% if form_status|string == 'Active' %}selected{% endif %}>Active</option>
+          <option value="Completed" {% if form_status|string == 'Completed' %}selected{% endif %}>Completed</option>
+          <option value="Cancelled" {% if form_status|string == 'Cancelled' %}selected{% endif %}>Cancelled</option>
         </select>
       </div>
 
@@ -343,7 +383,8 @@
           </span>
 
           <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </a>
@@ -357,8 +398,6 @@
             {{ decision.title }}
           </h2>
 
-
-          <!-- Metadata -->
 
           <section class="detail-block">
             <h3 class="detail-label">Decision details</h3>
@@ -399,6 +438,7 @@
 
           <div style="display: flex; gap: 0.5rem;">
             <a href="#" class="btn btn-sm">Close</a>
+
             <a href="#edit-decision-{{ decision.id }}" class="btn btn-primary btn-sm">
               Edit
             </a>
@@ -431,7 +471,8 @@
           </h2>
 
           <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </a>
@@ -490,8 +531,6 @@
           </div>
 
 
-          <!-- Category -->
-
           <div class="field">
             <label class="field-label" for="edit-category-{{ decision.id }}">
               Category
@@ -513,8 +552,6 @@
           </div>
 
 
-          <!-- Priority -->
-
           <div class="field">
             <label class="field-label" for="edit-priority-{{ decision.id }}">
               Priority
@@ -533,8 +570,6 @@
             </select>
           </div>
 
-
-          <!-- Status -->
 
           <div class="field">
             <label class="field-label" for="edit-status-{{ decision.id }}">
@@ -557,7 +592,7 @@
 
           <div class="modal-footer">
             <a href="#" class="btn">Cancel</a>
-            <button type="submit" class="btn btn-primary">Save changes</button>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
           </div>
 
         </form>
@@ -587,7 +622,8 @@
           </h2>
 
           <a href="#" class="btn btn-ghost btn-icon" aria-label="Close">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </a>

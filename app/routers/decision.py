@@ -8,22 +8,43 @@ from app.schema import createDecision
 from typing import Annotated
 from sqlalchemy.exc import SQLAlchemyError # for raising sqlalchemy errors
 from sqlalchemy import select
+from fastapi.templating import Jinja2Templates
+from pathlib import Path
+
 
 d_router = APIRouter()
 
+# find the root then go to templates...
+BASE_DIR = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=BASE_DIR / "templates")
 
 
 
 @d_router.get('/decisions')
-async def get_decisions(db: AsyncSession = Depends(get_db),current_user=Depends(getCurrentUser)):
-    # fetch decision for this user 
-   result = await db.execute(select(Decision).where(Decision.user_id == current_user['user_id']))
-   user_decisions =result.all()
+async def get_decisions(request: Request,db: AsyncSession = Depends(get_db),current_user=Depends(getCurrentUser)):
+    result = await db.execute(
+        select(Decision).where(
+            Decision.user_id == current_user['user_id']
+        )
+    )
+
+    decisions = result.scalars().all()
+
+    return templates.TemplateResponse(
+        name='dashboard.html',
+        request=request,
+        context={
+            'decisions': decisions,
+            'current_user': current_user,
+            'query': '',
+            'error': None,
+            'message': None
+        }
+    )
 
 
-   pass
 @d_router.post('/decisions/new')
-async def decide(decision : Annotated[createDecision,Form()],db : AsyncSession = Depends(get_db),current_user=Depends(getCurrentUser)):
+async def decide(request: Request, decision : Annotated[createDecision,Form()],db : AsyncSession = Depends(get_db),current_user=Depends(getCurrentUser)):
    # put in db....
   
    new_decision = Decision(
@@ -41,12 +62,23 @@ async def decide(decision : Annotated[createDecision,Form()],db : AsyncSession =
 
    except SQLAlchemyError:
         await db.rollback()
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to save your decision. Please try again."
-            )
+      #  fetch all the decision from db related to this users..
+        result = await db.execute(select(Decision).where(Decision.user_id==current_user['user_id']))
+        decisions = result.all()
+        return templates.TemplateResponse(name='dashboard.html',request=request,context={
+            'decisions':decisions,
+            'current_user':current_user,
+            'query':'',
+            'form_data':decision,
+            'error':'Unable to save your decision. Please try again.'
+         },status_code=500)
 
    # return
    return RedirectResponse(url='/decisions',status_code=303)
 
 
+
+@d_router.post('/decisions/{decision_id}/update')
+def update_decision(request:Request,decision_id:int, decision : Annotated[createDecision,Form()],db:AsyncSession=Depends(get_db),current_user= Depends(getCurrentUser)):
+   # enforce the ownership
+   pass
