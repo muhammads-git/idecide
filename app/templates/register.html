@@ -1,4 +1,3 @@
-```html
 {% extends "base.html" %}
 
 {% block title %}Register — Decide{% endblock %}
@@ -9,25 +8,20 @@
 <header class="navbar">
   <div class="navbar-inner">
     <div class="navbar-left">
-      <a href="/" class="brand">
+      <a href="/" class="brand" aria-label="Decide home">
         <span class="brand-mark" aria-hidden="true">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12l5 5L20 7" />
           </svg>
           <span class="brand-mark-accent"></span>
         </span>
-        <span class="brand-name">Decide</span>
+        <span class="brand-name">Decide<span>.</span></span>
       </a>
-
-      <nav class="nav-links" aria-label="Main">
-        <a href="/" class="nav-link">Dashboard</a>
-        <a href="/decisions" class="nav-link">All Decisions</a>
-      </nav>
     </div>
 
     <div class="navbar-auth">
       <a href="/login" class="btn btn-ghost btn-sm">Sign in</a>
-      <a href="/register" class="btn btn-dark btn-sm">Register</a>
+      <a href="/register" class="btn btn-dark btn-sm" aria-current="page">Register</a>
     </div>
   </div>
 </header>
@@ -176,4 +170,3 @@ registerForm.addEventListener("submit", async (event) => {
 });
 </script>
 {% endblock %}
-```
