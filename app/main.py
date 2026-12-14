@@ -42,6 +42,45 @@ def home():
     return {"message": "Hello"}
 
 
+########### MIDDLEWARE ########
+
+@app.middleware('http')
+async def auth_cookies(request:Request, call_next):
+
+    print('before endpoint.....')
+
+
+    response = await call_next(request)
+
+    print('after endpoint......')
+
+    access_token = getattr(request.state, "new_access_token", None)
+    refresh_token = getattr(request.state,"new_refresh_token", None)
+    
+    print('Access token',access_token)
+    print('Refresh_token',refresh_token)
+
+    if access_token and refresh_token:
+        response.set_cookie(
+            key="access_token",
+            value=access_token,
+            httponly=True,
+            samesite="lax",
+            path="/",
+            max_age=30 * 60
+        )
+
+        response.set_cookie(
+            key="refresh_token",
+            value=refresh_token,
+            httponly=True,
+            samesite="lax",
+            path="/",
+            max_age=7 * 24 * 60 * 60
+        )
+
+    return response
+
 
 
 

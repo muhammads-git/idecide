@@ -64,7 +64,7 @@ async def login(response:Response, user: Annotated[UserLogin,Form], db : AsyncSe
    access_token = createAccessToken({"sub":is_user.username,"user_id":is_user.id})
    # gen random refresh token
    refresh_token = generateRefreshToken()
-   print(refresh_token)
+   # print(refresh_token)
 
 
    # login success return json response as frontend handles the navigations
@@ -89,7 +89,7 @@ async def login(response:Response, user: Annotated[UserLogin,Form], db : AsyncSe
       value=refresh_token,
       httponly=True,
       samesite="lax",
-      path='/refresh',
+      path='/',
       max_age=7 * 24 * 60 * 60
    )
 
@@ -104,106 +104,105 @@ async def login(response:Response, user: Annotated[UserLogin,Form], db : AsyncSe
    db.add(new_refresh_token)
    await db.commit()
 
-
    return response
 
 
-# refreshh token POST
-@auths_router.post('/refresh')
-async def refresh_token(request:Request,response : Response, db:AsyncSession=Depends(get_db)):
-   refresh_token = request.cookies.get("refresh_token")
-   if not refresh_token:
-      # raise HTTPException(status_code=401,detail="Unauthorized access")
-      return JSONResponse(status_code=401,content={
-         'message':'Session expired.'
-      })
+# # refreshh token POST
+# @auths_router.post('/refresh')
+# async def refresh_token(request:Request,response : Response, db:AsyncSession=Depends(get_db)):
+#    refresh_token = request.cookies.get("refresh_token")
+#    if not refresh_token:
+#       # raise HTTPException(status_code=401,detail="Unauthorized access")
+#       return JSONResponse(status_code=401,content={
+#          'message':'Session expired.'
+#       })
 
-   # hash the cookie token then find the one in db
-   # as we are storing the hashed refresh token rather than
-   # random generated.....
-   hashed_ref_token = hashRefreshToken(refresh_token)
+#    # hash the cookie token then find the one in db
+#    # as we are storing the hashed refresh token rather than
+#    # random generated.....
+#    hashed_ref_token = hashRefreshToken(refresh_token)
 
-   # fetch refresh_token from db
-   result = await db.execute(select(RefreshToken).where(RefreshToken.refresh_token == hashed_ref_token))
-   db_refresh_token = result.scalar_one_or_none()
+#    # fetch refresh_token from db
+#    result = await db.execute(select(RefreshToken).where(RefreshToken.refresh_token == hashed_ref_token))
+#    db_refresh_token = result.scalar_one_or_none()
 
-   if not db_refresh_token:
-      return JSONResponse(status_code=401,content={
-         'message':'Invalid Token.'
-      })
+#    if not db_refresh_token:
+#       return JSONResponse(status_code=401,content={
+#          'message':'Invalid Token.'
+#       })
 
-   # check expiry
-   # time_now = datetime.now(timezone.utc)
-   if datetime.now(timezone.utc) > db_refresh_token.expire_at:
-      return JSONResponse(status_code=401,content={
-         'message':'Token is expired.'
-      })
+#    # check expiry
+#    # time_now = datetime.now(timezone.utc)
+#    if datetime.now(timezone.utc) > db_refresh_token.expire_at:
+#       return JSONResponse(status_code=401,content={
+#          'message':'Token is expired.'
+#       })
    
-   # check if the db token is not revoked and equal to the cookies refresh token
-   if not db_refresh_token.is_revoked:
-         # get username for access token payload
-         user_id = db_refresh_token.user_id
-         # fetch this user username from db
-         result = await db.execute(select(User).where(User.id == user_id))
-         user = result.scalar_one_or_none()
+#    # check if the db token is not revoked and equal to the cookies refresh token
+#    if not db_refresh_token.is_revoked:
+#          # get username for access token payload
+#          user_id = db_refresh_token.user_id
+#          # fetch this user username from db
+#          result = await db.execute(select(User).where(User.id == user_id))
+#          user = result.scalar_one_or_none()
 
-         ######## save the response before filling response object with cookies
-         response =  JSONResponse(
-         status_code=201,
-         content={"message": "Token rotation successful."}
-            )  
-         # create new access token
-         access_token = createAccessToken({'sub':user.username,'user_id':user.id})
-         # create new refresh token
-         refresh_token = generateRefreshToken()
+#          ######## save the response before filling response object with cookies
+#          response =  JSONResponse(
+#          status_code=201,
+#          content={"message": "Token rotation successful."}
+#             )  
+#          # create new access token
+#          access_token = createAccessToken({'sub':user.username,'user_id':user.id})
+#          # create new refresh token
+#          refresh_token = generateRefreshToken()
          
-         # rotates the tokenss
-          # Save access to httOnly cookies
-         response.set_cookie(
-            key="access_token",
-            value=access_token,
-            httponly=True,
-            samesite="lax",
-            max_age=30*60
+#          # rotates the tokenss
+#           # Save access to httOnly cookies
+#          response.set_cookie(
+#             key="access_token",
+#             value=access_token,
+#             httponly=True,
+#             samesite="lax",
+#             max_age=30*60
             
-         )
+#          )
 
-         # Save refresh token to httpOnly cookies
-         response.set_cookie(
-            key="refresh_token",
-            value=refresh_token,
-            httponly=True,
-            samesite="lax",
-            path='/refresh',
-            max_age=7 * 24 * 60 * 60
-         )
-         # revoke the old refresh token 
-         db_refresh_token.is_revoked = True
+#          # Save refresh token to httpOnly cookies
+#          response.set_cookie(
+#             key="refresh_token",
+#             value=refresh_token,
+#             httponly=True,
+#             samesite="lax",
+#             path='/',
+#             max_age=7 * 24 * 60 * 60
+#          )
+#          # revoke the old refresh token 
+#          db_refresh_token.is_revoked = True
 
-         # hash the refresh token and save to db
-         hashed_ref_token = hashRefreshToken(refresh_token)
-         new_refresh_token = RefreshToken(
-            user_id=user.id,
-            family_id = db_refresh_token.family_id,
-            refresh_token=hashed_ref_token
-         )
-         # add 
-         db.add(new_refresh_token)
+#          # hash the refresh token and save to db
+#          hashed_ref_token = hashRefreshToken(refresh_token)
+#          new_refresh_token = RefreshToken(
+#             user_id=user.id,
+#             family_id = db_refresh_token.family_id,
+#             refresh_token=hashed_ref_token
+#          )
+#          # add 
+#          db.add(new_refresh_token)
 
    
-   else:
-      # if the refresh token is revoked already terminate the whole token family
-      family_id = db_refresh_token.family_id
-      await db.execute(update(RefreshToken).where(RefreshToken.family_id == family_id).values(is_revoked=True))
-      response = JSONResponse(status_code=401,content={'message':'Unauthorized access.'})
+#    else:
+#       # if the refresh token is revoked already terminate the whole token family
+#       family_id = db_refresh_token.family_id
+#       await db.execute(update(RefreshToken).where(RefreshToken.family_id == family_id).values(is_revoked=True))
+#       response = JSONResponse(status_code=401,content={'message':'Unauthorized access.'})
 
-   try:
+#    try:
 
-      await db.commit()
-   except Exception as e:
-      await db.rollback()
-      raise
+#       await db.commit()
+#    except Exception as e:
+#       await db.rollback()
+#       raise
 
-   return response
+#    return response
 
 

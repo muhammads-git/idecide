@@ -1,5 +1,5 @@
 from jose import jwt,JWTError
-from datetime import datetime,timedelta
+from datetime import datetime,timedelta,timezone
 from dotenv import load_dotenv
 import os
 from fastapi import HTTPException
@@ -18,7 +18,7 @@ def createAccessToken(data:dict, expire:timedelta=None):
 
    try:
       if not expire:
-         expire = datetime.utcnow() + timedelta(minutes=int(ACCESS_TOKEN_EXPIRY))
+         expire = datetime.now(timezone.utc) + timedelta(minutes=int(ACCESS_TOKEN_EXPIRY))
 
       payload.update({'exp':expire})
 
@@ -39,13 +39,13 @@ def decodeAccessToken(token: str):
 
    
 
-def createRefreshToken(data:dict):
-   payload = data.copy()
-   try:
-      refresh_token = jwt.encode(payload,SECRET_KEY,algorithm=[JWT_ALGORITHM])
-      return refresh_token
+# def createRefreshToken(data:dict):
+#    payload = data.copy()
+#    try:
+#       refresh_token = jwt.encode(payload,SECRET_KEY,algorithm=[JWT_ALGORITHM])
+#       return refresh_token
 
-   except JWTError:
-      return None
+#    except JWTError:
+#       return None
 
     
