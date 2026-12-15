@@ -16,6 +16,12 @@ from app.auths.auth_utility import generateRefreshToken,hashRefreshToken
 from datetime import datetime, timezone
 from pydantic import Field
 from typing import Annotated
+from app.auths.auth_utility import getCurrentUser
+from sqlalchemy.exc import SQLAlchemyError
+
+
+
+
 auths_router = APIRouter()
 
 # find the root then go to templates...
@@ -105,6 +111,73 @@ async def login(response:Response, user: Annotated[UserLogin,Form], db : AsyncSe
    await db.commit()
 
    return response
+
+
+def auth_cookie_removal(response:Response):
+   response.delete_cookie(
+      key="access_token",
+      path="/",
+      httponly=False,
+      samesite="lax"
+   )
+
+   response.delete_cookie(
+      key="refresh_token",
+      path="/",
+      httponly=False,
+      samesite="lax"
+      )
+   return response
+
+# sign out
+
+@auths_router.post("/logout")
+async def logout(
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    response = RedirectResponse(
+        url="/login",
+        status_code=303
+    )
+
+    refresh_token = request.cookies.get("refresh_token")
+
+    if refresh_token:
+        try:
+            result = await db.execute(
+                select(RefreshToken).where(
+                    RefreshToken.refresh_token == hashRefreshToken(refresh_token)
+                )
+            )
+
+            db_refresh_token = result.scalar_one_or_none()
+
+            if db_refresh_token:
+                family_id = db_refresh_token.family_id
+
+                await db.execute(
+                    update(RefreshToken)
+                    .where(
+                        RefreshToken.family_id == family_id,
+                        RefreshToken.is_revoked == False
+                    )
+                    .values(is_revoked=True)
+                )
+
+                await db.commit()
+
+        except SQLAlchemyError:
+            await db.rollback()
+            raise HTTPException(
+                status_code=500,
+                detail="Server issue, try again later."
+            )
+
+    return auth_cookie_removal(response)
+
+
+
 
 
 # # refreshh token POST
