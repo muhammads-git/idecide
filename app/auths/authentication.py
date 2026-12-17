@@ -36,6 +36,7 @@ async def register(request: Request, user : Annotated[UserRegister,Form()], db :
    # hash the pass then save to db...
    hashed_password = password_manager.hashPassword(user.password)
 
+
    # new user
    new_user = User(
       profile_name = user.profile_name,

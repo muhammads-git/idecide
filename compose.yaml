@@ -1,0 +1,30 @@
+services:
+  app:
+    image: decide_app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    networks:
+      - decide_network
+    depends_on:
+      - db
+
+  db:
+    image: postgres:17-alpine
+    container_name: decide_db
+    networks:
+      - decide_network
+    volumes:
+      - decide_db_volume:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: decide_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: decision_DB
+
+networks:
+  decide_network:
+    external: true
+
+volumes:
+  decide_db_volume:
