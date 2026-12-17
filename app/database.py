@@ -4,7 +4,7 @@ import os
 from sqlalchemy.orm import DeclarativeBase
 
 # call the load dotenv()
-load_dotenv()
+load_dotenv(override=True)
 
 # create engine
 async_engine = create_async_engine(os.getenv('DATABASE_URL'))

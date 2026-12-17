@@ -32,7 +32,7 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 password_manager = PasswordManger()
 
 @auths_router.post('/register')
-async def register(request: Request, user : Annotated[UserRegister,Form()], db : AsyncSession = Depends(get_db)):
+async def register(request: Request, user : UserRegister, db : AsyncSession = Depends(get_db)):
    # hash the pass then save to db...
    hashed_password = password_manager.hashPassword(user.password)
 
@@ -56,7 +56,7 @@ async def register(request: Request, user : Annotated[UserRegister,Form()], db :
    )
 
 @auths_router.post('/login')
-async def login(response:Response, user: Annotated[UserLogin,Form], db : AsyncSession = Depends(get_db)):
+async def login(response:Response, user: UserLogin, db : AsyncSession = Depends(get_db)):
    # check username in db and verify password 
    result = await db.execute(select(User).where(User.username == user.username))
    is_user = result.scalar_one_or_none()

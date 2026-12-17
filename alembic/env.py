@@ -14,13 +14,19 @@ from app import models
 
 
 # Load environment variables
-load_dotenv()
+load_dotenv(override=True)
 
 # Alembic configuration
 config = context.config
 
 # Get database URL
 database_url = os.getenv("DATABASE_URL")
+from sqlalchemy.engine import make_url
+
+url = make_url(database_url)
+print("ALEMBIC HOST:", url.host)
+print("ALEMBIC PORT:", url.port)
+print("ALEMBIC DATABASE:", url.database)
 
 if not database_url:
     raise RuntimeError("DATABASE_URL is not configured")
