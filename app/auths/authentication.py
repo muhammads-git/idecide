@@ -111,6 +111,7 @@ async def login(response:Response, user: UserLogin, db : AsyncSession = Depends(
    db.add(new_refresh_token)
    await db.commit()
 
+   print(f'User: {user.username} just joined the app.')
    return response
 
 
